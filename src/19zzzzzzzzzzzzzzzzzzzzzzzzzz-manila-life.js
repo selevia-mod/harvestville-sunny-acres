@@ -453,6 +453,14 @@
   }
   // someone the jeep must not run over: in front of it on its way (you, friends online, a city folk on a crosswalk)
   var near = function (x, y, a, b) { return Math.abs(x - a) < 1.1 * T && Math.abs(y - b) < 1.1 * T; };
+  // ...and only on its road (its lanes, the crosswalks on them): someone beside it on the sidewalk is never in its way.
+  // (owner, 28 Nov 2026: on board, the jeep held for good at the traffic enforcer's corner, beeping: he stands on the
+  // sidewalk all day, and the point it looks at half way round a corner cuts across to him.)
+  var ROAD = null;
+  var onRoad = function (x, y) {
+    if (!ROAD) { ROAD = {}; L.manilaRoadTiles().forEach(function (t) { ROAD[t[1] * 10000 + t[0]] = 1; }); }
+    return !!ROAD[Math.floor(y / T) * 10000 + Math.floor(x / T)];
+  };
   // The stretch a vehicle would drive in one long frame (a busy phone, 24 Nov 2026): its points from half a second past
   // where it was (not where it stands: a friend riding it is there) to where it is now, at most the last 3 s. at(ms) -> point.
   P.mnPassed = function (at, back, t, moving) {
@@ -467,7 +475,7 @@
   P.mnJeepBlocked = function (st, ahead, passed) {
     var self = this, pts = [[ahead.x * T, ahead.y * T], [(st.x + ahead.x) / 2 * T, (st.y + ahead.y) / 2 * T]];
     (passed || []).forEach(function (a) { pts.push([a.x * T, a.y * T]); });
-    var hit = function (x, y) { return pts.some(function (p) { return near(x, y, p[0], p[1]); }); };
+    var hit = function (x, y) { return onRoad(x, y) && pts.some(function (p) { return near(x, y, p[0], p[1]); }); };
     if (!this.mnRide || this.mnRide.stage !== 'on') { var f = this.feet(); if (hit(f.x, f.y)) return true; }
     var rs = this.remotes || {};
     if (Object.keys(rs).some(function (id) { var r = rs[id]; return r && hit(r.x, r.y); })) return true;

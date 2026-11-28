@@ -536,6 +536,27 @@ test('a slow phone: the jeepney and the calesa held for you never creep into you
   assert.deepStrictEqual(problems, []);
   await context.close();
 });
+// (owner, 28 Nov 2026: "its not moving and keep beeping ... no way to go down": on board by day, the jeepney turning the
+// corner by the traffic enforcer's post held for him for good. He stands on the sidewalk all day; the point it looks at
+// half way round the corner cut across to him. It waits only for someone on its road.)
+test('the jeepney never waits for someone beside its road: on board, it turns the traffic enforcer\'s corner and goes on', async () => {
+  const { page, problems, context } = await openCity([2026, 4, 1, 10, 0], 55, 47);
+  const seen = await page.evaluate(() => new Promise((done) => {
+    const w = Farm.world, L = Farm.Logic, M = Farm.Config.MANILA, r = L.jeepRoute(), T = 256;
+    const enf = w.mn.roles.find((v) => v.role === 'enforcer');
+    let base = Date.UTC(2026, 3, 1, 2, 0); // (10 AM in Manila)
+    for (let t = base; t < base + r.loopMs; t += 50) { const a = L.jeepAt(t); if (a.on && a.stop < 0 && a.dir === 'left' && Math.abs(a.y - 45) < 0.01 && Math.abs(a.x - 56) < 0.1) { base = t; break; } }
+    const p0 = performance.now();
+    M.jeepNow = () => base + (performance.now() - p0);
+    w.mn.jeep.lag = 0; delete w.mn.jeep.t;
+    w.mnRide = { stage: 'on', from: 0, to: 2 }; w.player.body.enable = false;
+    setTimeout(() => { const j = w.mn.jeep; done({ enforcer: enf && !enf.inside ? [enf.x / T, enf.y / T] : null, lag: Math.round(j.lag), at: [+j.at.x.toFixed(1), +j.at.y.toFixed(1), j.at.dir] }); }, 6000);
+  }));
+  assert.deepStrictEqual(seen.enforcer, [52.5, 43.6], 'he is at his post');
+  assert.ok(seen.lag < 1000, 'it went on round the corner: ' + JSON.stringify(seen));
+  assert.deepStrictEqual(problems, []);
+  await context.close();
+});
 test('the Mall: in by its door, a guard and a sales lady and people inside, the food court for energy, out the same door', async () => {
   const { page, problems, context } = await toManila(NOON);
   // (a role is out only once its own sheet is in: owner, 11 Nov 2026; here, as the pack would bring them)
